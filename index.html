@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrigoQuest - Petualangan Trigonometri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+        }
+
+        .drop-zone {
+            min-height: 60px;
+            transition: all 0.3s ease;
+        }
+
+        .dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .match-card {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .match-card.selected {
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.2);
+        }
+
+        .match-card.matched {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: #22c55e;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .correct-anim {
+            animation: bounce 0.5s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-4xl glass p-8 shadow-2xl relative">
+        <!-- Audio Controls -->
+        <div class="absolute top-4 right-4 flex gap-2">
+            <button onclick="toggleMusic()" id="music-btn" class="p-2 glass rounded-full hover:bg-white/20 transition">
+                🔇
+            </button>
+        </div>
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-extrabold text-blue-400">Trigo<span class="text-white">Quest</span></h1>
+            <div class="flex gap-4">
+                <div class="text-sm">Skor: <span id="score" class="font-bold text-yellow-400 text-xl">0</span></div>
+                <div class="text-sm">Level: <span id="level-display" class="font-bold text-blue-400 text-xl">1</span></div>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-12">
+            <h2 class="text-4xl mb-4 font-bold">Siap Menaklukkan Trigonometri?</h2>
+            <p class="mb-8 text-gray-300">Selesaikan 3 tantangan seru untuk menjadi Master Trigono.</p>
+            <button onclick="startGame()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full font-bold transition-all transform hover:scale-105 shadow-lg shadow-blue-500/50">
+                Mulai Petualangan
+            </button>
+        </div>
+
+        <!-- Level 1: Drag and Drop -->
+        <div id="level-1" class="hidden">
+            <h3 class="text-xl font-semibold mb-2">Level 1: Dasar Segitiga Siku-Siku</h3>
+            <p class="text-gray-400 mb-6 text-sm">Tarik definisi ke fungsi yang tepat!</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="space-y-4">
+                    <div class="p-4 glass rounded-lg flex items-center justify-between border-l-4 border-red-500">
+                        <span class="font-bold">Sinus (sin θ)</span>
+                        <div class="drop-zone w-32 h-10 border-2 border-dashed border-gray-500 rounded flex items-center justify-center" data-answer="depan/miring"></div>
+                    </div>
+                    <div class="p-4 glass rounded-lg flex items-center justify-between border-l-4 border-green-500">
+                        <span class="font-bold">Cosinus (cos θ)</span>
+                        <div class="drop-zone w-32 h-10 border-2 border-dashed border-gray-500 rounded flex items-center justify-center" data-answer="samping/miring"></div>
+                    </div>
+                    <div class="p-4 glass rounded-lg flex items-center justify-between border-l-4 border-blue-500">
+                        <span class="font-bold">Tangen (tan θ)</span>
+                        <div class="drop-zone w-32 h-10 border-2 border-dashed border-gray-500 rounded flex items-center justify-center" data-answer="depan/samping"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 content-center" id="drag-items">
+                    <div draggable="true" class="drag-item bg-gray-700 p-2 rounded cursor-move hover:bg-gray-600 border border-gray-500 shadow-md" data-value="depan/miring">Sisi Depan / Miring</div>
+                    <div draggable="true" class="drag-item bg-gray-700 p-2 rounded cursor-move hover:bg-gray-600 border border-gray-500 shadow-md" data-value="samping/miring">Sisi Samping / Miring</div>
+                    <div draggable="true" class="drag-item bg-gray-700 p-2 rounded cursor-move hover:bg-gray-600 border border-gray-500 shadow-md" data-value="depan/samping">Sisi Depan / Samping</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level 2: Matching Word -->
+        <div id="level-2" class="hidden">
+            <h3 class="text-xl font-semibold mb-2">Level 2: Memory Sudut Istimewa</h3>
+            <p class="text-gray-400 mb-6 text-sm">Pasangkan fungsi sudut dengan nilainya!</p>
+            <div id="matching-grid" class="grid grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- Level 3: Multiple Choice -->
+        <div id="level-3" class="hidden">
+            <h3 class="text-xl font-semibold mb-2">Level 3: Master Identitas</h3>
+            <div id="quiz-container" class="space-y-6">
+                <div class="glass p-6 rounded-xl">
+                    <p id="question-text" class="text-xl mb-4 italic font-semibold"></p>
+                    <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback UI -->
+        <div id="feedback" class="mt-8 text-center h-8 font-bold text-lg"></div>
+        
+        <!-- Win Screen -->
+        <div id="win-screen" class="hidden text-center py-12">
+            <h2 class="text-5xl text-yellow-400 mb-4 font-black">SELAMAT!</h2>
+            <p class="text-2xl mb-8">Anda adalah Master Trigonometri!</p>
+            <div class="text-lg mb-8">Skor Akhir: <span id="final-score" class="font-bold">0</span></div>
+            <button onclick="location.reload()" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-green-500/50">
+                Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="bg-music" loop>
+        <!-- Menggunakan raw link GitHub agar file bisa diputar langsung -->
+        <source src="https://raw.githubusercontent.com/nurulsyafriah48-a11/tes/main/Harmonic_Arcs.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="sfx-correct">
+        <source src="https://nurulsyafriah48-a11.github.io/trigonometri/sound/benar.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="sfx-wrong">
+        <source src="https://nurulsyafriah48-a11.github.io/trigonometri/sound/salah.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="sfx-click">
+        <source src="https://nurulsyafriah48-a11.github.io/trigonometri/sound/klik.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // --- State Management ---
+        let currentLevel = 0;
+        let score = 0;
+        const bgMusic = document.getElementById('bg-music');
+        const sfxCorrect = document.getElementById('sfx-correct');
+        const sfxWrong = document.getElementById('sfx-wrong');
+        const sfxClick = document.getElementById('sfx-click');
+        let musicPlaying = false;
+
+        // --- Audio Control Functions ---
+        function toggleMusic() {
+            const btn = document.getElementById('music-btn');
+            if (musicPlaying) {
+                bgMusic.pause();
+                btn.innerText = "🔇";
+            } else {
+                bgMusic.play().catch(e => console.log("Gagal memutar audio: ", e));
+                btn.innerText = "🔊";
+            }
+            musicPlaying = !musicPlaying;
+        }
+
+        function playSFX(audio) {
+            audio.currentTime = 0;
+            audio.play().catch(e => {});
+        }
+
+        // --- Game Logic ---
+        function updateDisplay() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('level-display').innerText = currentLevel;
+        }
+
+        function showScreen(id) {
+            ['start-screen', 'level-1', 'level-2', 'level-3', 'win-screen'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function startGame() {
+            // Memulai musik latar saat tombol mulai ditekan
+            if (!musicPlaying) toggleMusic();
+            
+            playSFX(sfxClick);
+            currentLevel = 1;
+            updateDisplay();
+            showScreen('level-1');
+            setupLevel1();
+        }
+
+        // --- LEVEL 1: DRAG AND DROP ---
+        function setupLevel1() {
+            const draggables = document.querySelectorAll('.drag-item');
+            const dropZones = document.querySelectorAll('.drop-zone');
+            let matchedCount = 0;
+
+            draggables.forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    item.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', item.dataset.value);
+                });
+                item.addEventListener('dragend', () => item.classList.remove('dragging'));
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => e.preventDefault());
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const draggedValue = e.dataTransfer.getData('text/plain');
+                    if (draggedValue === zone.dataset.answer && zone.innerText === "") {
+                        zone.innerText = draggedValue;
+                        zone.classList.add('bg-green-600', 'border-solid', 'correct-anim');
+                        score += 100;
+                        matchedCount++;
+                        playSFX(sfxCorrect);
+                        updateDisplay();
+                        
+                        document.querySelector(`.drag-item[data-value="${draggedValue}"]`).style.visibility = 'hidden';
+
+                        if (matchedCount === 3) {
+                            showFeedback("Level 1 Berhasil!", "text-green-400");
+                            setTimeout(goToLevel2, 1500);
+                        }
+                    } else {
+                        playSFX(sfxWrong);
+                        showFeedback("Kurang tepat, coba lagi!", "text-red-400");
+                    }
+                });
+            });
+        }
+
+        // --- LEVEL 2: MATCHING ---
+        function goToLevel2() {
+            currentLevel = 2;
+            updateDisplay();
+            showScreen('level-2');
+            setupLevel2();
+        }
+
+        function setupLevel2() {
+            const pairs = [
+                { id: 1, text: "sin 30°", match: "0.5" },
+                { id: 2, text: "cos 60°", match: "0.5" },
+                { id: 3, text: "tan 45°", match: "1" },
+                { id: 4, text: "sin 90°", match: "1" },
+                { id: 5, text: "cos 0°", match: "1" },
+                { id: 6, text: "sin 0°", match: "0" }
+            ];
+
+            let cards = [];
+            pairs.forEach(p => {
+                cards.push({ text: p.text, type: 'q', pairId: p.id });
+                cards.push({ text: p.match, type: 'a', pairId: p.id });
+            });
+
+            cards.sort(() => Math.random() - 0.5);
+
+            const grid = document.getElementById('matching-grid');
+            grid.innerHTML = '';
+            
+            let firstCard = null;
+            let secondCard = null;
+            let solved = 0;
+
+            cards.forEach(cardData => {
+                const card = document.createElement('div');
+                card.className = "match-card glass p-4 text-center rounded-lg border-2 border-transparent hover:border-blue-400 flex items-center justify-center font-bold";
+                card.innerText = cardData.text;
+                
+                card.onclick = () => {
+                    if (card.classList.contains('matched') || card === firstCard) return;
+                    playSFX(sfxClick);
+                    card.classList.add('selected');
+
+                    if (!firstCard) {
+                        firstCard = { el: card, data: cardData };
+                    } else {
+                        secondCard = { el: card, data: cardData };
+                        if (firstCard.data.pairId === secondCard.data.pairId && firstCard.data.type !== secondCard.data.type) {
+                            firstCard.el.classList.add('matched', 'correct-anim');
+                            secondCard.el.classList.add('matched', 'correct-anim');
+                            score += 50;
+                            solved++;
+                            playSFX(sfxCorrect);
+                            updateDisplay();
+                            if (solved === pairs.length) {
+                                showFeedback("Luar biasa! Lanjut Level 3", "text-blue-400");
+                                setTimeout(goToLevel3, 1500);
+                            }
+                        } else {
+                            playSFX(sfxWrong);
+                            const f = firstCard.el;
+                            const s = secondCard.el;
+                            setTimeout(() => {
+                                f.classList.remove('selected');
+                                s.classList.remove('selected');
+                            }, 500);
+                        }
+                        firstCard = null;
+                        secondCard = null;
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        // --- LEVEL 3: MULTIPLE CHOICE ---
+        const questions = [
+            { q: "Identitas dasar: sin²A + cos²A = ...", a: ["0", "1", "tan A", "2"], correct: 1 },
+            { q: "Nilai dari tan 60° adalah...", a: ["1", "√2", "√3", "1/2 √3"], correct: 2 },
+            { q: "Jika sin A = 3/5 (Kuadran I), maka cos A = ...", a: ["4/5", "3/4", "1", "1/2"], correct: 0 },
+            { q: "Identitas lain: 1 + tan²A = ...", a: ["cos²A", "sin²A", "sec²A", "cosec²A"], correct: 2 }
+        ];
+
+        let currentQuestion = 0;
+
+        function goToLevel3() {
+            currentLevel = 3;
+            updateDisplay();
+            showScreen('level-3');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').innerText = q.q;
+            const options = document.getElementById('options-grid');
+            options.innerHTML = '';
+
+            q.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "p-4 glass hover:bg-blue-600 transition-colors text-left rounded-lg border border-gray-600 font-medium";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index);
+                options.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx) {
+            if (idx === questions[currentQuestion].correct) {
+                score += 200;
+                playSFX(sfxCorrect);
+                currentQuestion++;
+                updateDisplay();
+                if (currentQuestion < questions.length) {
+                    loadQuestion();
+                } else {
+                    showWin();
+                }
+            } else {
+                playSFX(sfxWrong);
+                showFeedback("Ups! Jawaban salah", "text-red-500");
+                score = Math.max(0, score - 50);
+                updateDisplay();
+            }
+        }
+
+        function showWin() {
+            showScreen('win-screen');
+            document.getElementById('final-score').innerText = score;
+        }
+
+        function showFeedback(msg, colorClass) {
+            const f = document.getElementById('feedback');
+            f.innerText = msg;
+            f.className = `mt-8 text-center h-8 font-bold text-lg ${colorClass}`;
+            setTimeout(() => f.innerText = "", 2000);
+        }
+
+    </script>
+</body>
+</html>
